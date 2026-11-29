@@ -1,0 +1,54 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#f4f6fb">
+<title>寶可夢屬性對戰板</title>
+<meta name="description" content="選擇我方或對手屬性，查看招式效果與相剋倍率。">
+<script>
+  try {
+    if (localStorage.getItem('matchup-theme') === 'dark') {
+      document.documentElement.dataset.theme = 'dark';
+      document.querySelector('meta[name="theme-color"]').content = '#111318';
+    }
+  } catch {
+    // The switch still works for the current page if storage is blocked.
+  }
+</script>
+<link rel="stylesheet" href="style.css">
+<script src="matchups.js" defer></script>
+<script src="board.js" defer></script>
+</head>
+<body>
+<main>
+  <section class="panel" aria-labelledby="mode-label">
+    <div class="toolbar">
+      <div class="selection"><h2 id="mode-label">對手屬性</h2><div id="selected" role="status"></div></div>
+      <div class="toolbar-actions">
+        <button id="theme-toggle" class="theme-toggle" type="button" aria-label="深色模式" aria-pressed="false" title="深色模式"><span aria-hidden="true">☾</span></button>
+        <button id="swap-mode" class="theme-toggle" type="button" aria-label="攻守交換：以我方屬性查詢" aria-pressed="false" title="攻守交換"><span aria-hidden="true">⇄</span></button>
+        <button id="clear" class="clear" type="button">清除</button>
+      </div>
+    </div>
+    <div id="type-picker" role="group" aria-label="選擇對手屬性"></div>
+  </section>
+  <p id="attack-note" class="attack-note" hidden>下方列出對手的單一屬性。選兩種時，取打對手較有效的一招。</p>
+  <ul class="legend" aria-label="相剋圖例" role="list">
+    <li class="legend-item good"><span class="status-icon" aria-hidden="true">↑</span>效果絕佳！</li>
+    <li class="legend-item risk"><span class="status-icon" aria-hidden="true">!</span>屬性剋制</li>
+    <li class="legend-item low"><span class="status-icon" aria-hidden="true">↓</span>效果不好</li>
+    <li class="legend-item immune"><span class="status-icon" aria-hidden="true">✕</span>沒有效果</li>
+  </ul>
+  <div aria-live="polite" aria-atomic="true">
+    <p id="empty-results" class="empty-results" hidden>選擇對手屬性後，就能查看相剋結果。</p>
+    <div id="results" class="results">
+      <section id="best-types" class="result good" aria-label="攻擊效果絕佳"></section>
+      <section id="risk-types" class="result risk" aria-label="會被對手克制"></section>
+      <section id="low-types" class="result low" aria-label="攻擊效果不佳"></section>
+      <section id="immune-types" class="result immune" aria-label="原本無效的相剋"></section>
+    </div>
+  </div>
+</main>
+</body>
+</html>
