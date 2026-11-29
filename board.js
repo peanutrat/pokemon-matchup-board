@@ -21,7 +21,7 @@ themeToggle.addEventListener('click', () => {
 updateThemeButton();
 
 const multipliers = ranks.map(row => row.map(rank => rank === -2 ? 0 : 2 ** rank));
-const state = new Set([2, 6]);
+const state = new Set();
 const defenderState = new Set();
 let attacking = false;
 const swapMode = document.querySelector('#swap-mode');
