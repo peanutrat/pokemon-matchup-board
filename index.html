@@ -16,9 +16,9 @@
     // The switch still works for the current page if storage is blocked.
   }
 </script>
-<link rel="stylesheet" href="style.css">
+<link rel="stylesheet" href="style.css?v=dual-target">
 <script src="matchups.js" defer></script>
-<script src="board.js?v=84288e4" defer></script>
+<script src="board.js?v=dual-target" defer></script>
 </head>
 <body>
 <main>
@@ -34,6 +34,11 @@
     <div id="type-picker" role="group" aria-label="選擇對手屬性"></div>
   </section>
   <p id="attack-note" class="attack-note" hidden>下方列出對手的單一屬性。選兩種時，取打對手較有效的一招。</p>
+  <details id="defender-matchup" class="panel defender-matchup" hidden>
+    <summary id="defender-summary">指定對手</summary>
+    <div id="defender-damage" class="defender-damage" aria-live="polite" hidden></div>
+    <div id="defender-picker" role="group" aria-label="指定對手的屬性（最多兩種）"></div>
+  </details>
   <ul class="legend" aria-label="相剋圖例" role="list">
     <li class="legend-item good"><span class="status-icon" aria-hidden="true">↑</span>效果絕佳！</li>
     <li class="legend-item risk"><span class="status-icon" aria-hidden="true">!</span>屬性剋制</li>

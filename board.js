@@ -22,6 +22,7 @@ updateThemeButton();
 
 const multipliers = ranks.map(row => row.map(rank => rank === -2 ? 0 : 2 ** rank));
 const state = new Set([2, 6]);
+const defenderState = new Set();
 let attacking = false;
 const swapMode = document.querySelector('#swap-mode');
 const modeLabel = document.querySelector('#mode-label');
@@ -35,6 +36,9 @@ const bestTypes = document.querySelector('#best-types');
 const riskTypes = document.querySelector('#risk-types');
 const lowTypes = document.querySelector('#low-types');
 const immuneTypes = document.querySelector('#immune-types');
+const defenderMatchup = document.querySelector('#defender-matchup');
+const defenderSummary = document.querySelector('#defender-summary');
+const defenderDamage = document.querySelector('#defender-damage');
 
 function element(tag, className, content) {
   const node = document.createElement(tag);
@@ -51,26 +55,32 @@ function typeLabel(node, index) {
   return node;
 }
 
-const buttons = types.map((_, index) => {
-  const button = typeLabel(element('button', 'type-button'), index);
-  button.type = 'button';
-  button.addEventListener('click', () => {
-    if (state.has(index)) {
-      state.delete(index);
-    } else {
-      if (state.size === 2) state.delete(state.values().next().value);
-      state.add(index);
-    }
-    update();
+function buildPicker(container, selection) {
+  return types.map((_, index) => {
+    const button = typeLabel(element('button', 'type-button'), index);
+    button.type = 'button';
+    button.addEventListener('click', () => {
+      if (selection.has(index)) {
+        selection.delete(index);
+      } else {
+        if (selection.size === 2) selection.delete(selection.values().next().value);
+        selection.add(index);
+      }
+      update();
+    });
+    container.append(button);
+    return button;
   });
-  picker.append(button);
-  return button;
-});
+}
+
+const buttons = buildPicker(picker, state);
+const defenderButtons = buildPicker(document.querySelector('#defender-picker'), defenderState);
 
 const multiplierLabels = {
   0: '0×',
   0.25: '¼×',
   0.5: '½×',
+  1: '1×',
   2: '2×',
   4: '4×',
 };
@@ -103,6 +113,38 @@ function renderGroups(container, values, symbol, include) {
   }
 }
 
+function damageAgainst(attack, defenders) {
+  return defenders.reduce((total, defense) => total * multipliers[attack][defense], 1);
+}
+
+function renderDefenderMatchup(attackers) {
+  defenderMatchup.hidden = !attacking;
+  if (!attacking) return;
+
+  const defenders = [...defenderState];
+  defenderSummary.textContent = defenders.length
+    ? '指定對手：' + defenders.map(index => types[index]).join('＋')
+    : '指定對手（可選兩種屬性）';
+  defenderButtons.forEach((button, index) =>
+    button.setAttribute('aria-pressed', defenderState.has(index))
+  );
+
+  defenderDamage.hidden = !attackers.length || !defenders.length;
+  defenderDamage.replaceChildren();
+  if (defenderDamage.hidden) return;
+
+  defenderDamage.append(element('span', '', '打出傷害'));
+  const moves = attackers.map(index => ({index, damage: damageAgainst(index, defenders)}));
+  moves.sort((a, b) => b.damage - a.damage);
+  const list = element('ul', 'type-list');
+  for (const move of moves) {
+    const chip = typeLabel(element('li', 'pill'), move.index);
+    chip.append(element('strong', 'defender-multiplier', multiplierLabels[move.damage]));
+    list.append(chip);
+  }
+  defenderDamage.append(list);
+}
+
 function update() {
   const side = attacking ? '我方屬性' : '對手屬性';
   const targets = [...state];
@@ -110,6 +152,7 @@ function update() {
   swapMode.setAttribute('aria-pressed', attacking);
   picker.setAttribute('aria-label', '選擇' + side);
   attackNote.hidden = !attacking;
+  renderDefenderMatchup(targets);
   emptyResults.textContent = `選擇${side}後，就能查看相剋結果。`;
   bestTypes.setAttribute('aria-label', attacking ? '我方攻擊效果絕佳的對手' : '攻擊效果絕佳');
   riskTypes.setAttribute('aria-label', attacking ? '能剋制我方的對手' : '會被對手克制');
@@ -126,9 +169,7 @@ function update() {
 
   // Hits against a dual-type Pokémon multiply. When choosing a move,
   // each move uses one type, so take the better option.
-  const combinedHits = multipliers.map(row =>
-    targets.reduce((total, index) => total * row[index], 1)
-  );
+  const combinedHits = types.map((_, index) => damageAgainst(index, targets));
   const bestMoves = types.map((_, index) =>
     Math.max(...targets.map(attack => multipliers[attack][index]))
   );
@@ -148,6 +189,7 @@ swapMode.addEventListener('click', () => {
 
 clear.addEventListener('click', () => {
   state.clear();
+  defenderState.clear();
   update();
 });
 update();
