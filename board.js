@@ -20,6 +20,7 @@ themeToggle.addEventListener('click', () => {
 });
 updateThemeButton();
 
+const multipliers = ranks.map(row => row.map(rank => rank === -2 ? 0 : 2 ** rank));
 const state = new Set([2, 6]);
 let attacking = false;
 const swapMode = document.querySelector('#swap-mode');
@@ -66,28 +67,35 @@ const buttons = types.map((_, index) => {
   return button;
 });
 
+const multiplierLabels = {
+  0: '0×',
+  0.25: '¼×',
+  0.5: '½×',
+  2: '2×',
+  4: '4×',
+};
+
 function renderGroups(container, values, symbol, include) {
   const groups = new Map();
-  values.forEach((rank, index) => {
-    if (!include(rank, index)) return;
-    if (!groups.has(rank)) groups.set(rank, []);
-    groups.get(rank).push(index);
+  values.forEach((multiplier, index) => {
+    if (!include(multiplier)) return;
+    if (!groups.has(multiplier)) groups.set(multiplier, []);
+    groups.get(multiplier).push(index);
   });
 
   container.replaceChildren();
   container.hidden = !groups.size;
-  const sortedRanks = [...groups.keys()].sort((a, b) => b - a);
-  for (const rank of sortedRanks) {
-    const multiplier = '×' + Number((1.4 ** rank).toFixed(3));
+  const sortedMultipliers = [...groups.keys()].sort((a, b) => b - a);
+  for (const multiplier of sortedMultipliers) {
     const line = element('div', 'match-group');
     const metric = element('div', 'metric');
     const icon = element('span', 'status-icon', symbol);
     icon.setAttribute('aria-hidden', 'true');
     icon.title = container.getAttribute('aria-label');
-    metric.append(icon, element('strong', 'multiplier', multiplier));
+    metric.append(icon, element('strong', 'multiplier', multiplierLabels[multiplier]));
 
     const chips = element('ul', 'type-list');
-    for (const index of groups.get(rank)) {
+    for (const index of groups.get(multiplier)) {
       chips.append(typeLabel(element('li', 'pill'), index));
     }
     line.append(metric, chips);
@@ -106,7 +114,7 @@ function update() {
   bestTypes.setAttribute('aria-label', attacking ? '我方攻擊效果絕佳的對手' : '攻擊效果絕佳');
   riskTypes.setAttribute('aria-label', attacking ? '能剋制我方的對手' : '會被對手克制');
   lowTypes.setAttribute('aria-label', attacking ? '我方攻擊效果不好的對手' : '攻擊效果不好');
-  immuneTypes.setAttribute('aria-label', attacking ? '我方招式原本無效的對手' : '原本無效的相剋');
+  immuneTypes.setAttribute('aria-label', attacking ? '我方招式沒有效果的對手' : '沒有效果的相剋');
   selected.replaceChildren();
   for (const index of targets) selected.append(typeLabel(element('span', 'pill'), index));
   if (!targets.length) selected.append(element('span', 'empty', '尚未選擇'));
@@ -118,19 +126,19 @@ function update() {
 
   // Hits against a dual-type Pokémon multiply. When choosing a move,
   // each move uses one type, so take the better option.
-  const combinedHits = ranks.map(row => targets.reduce((total, index) => total + row[index], 0));
-  const bestMoves = types.map((_, index) => Math.max(...targets.map(attack => ranks[attack][index])));
+  const combinedHits = multipliers.map(row =>
+    targets.reduce((total, index) => total * row[index], 1)
+  );
+  const bestMoves = types.map((_, index) =>
+    Math.max(...targets.map(attack => multipliers[attack][index]))
+  );
   const damage = attacking ? bestMoves : combinedHits;
   const taken = attacking ? combinedHits : bestMoves;
 
-  // Check the original immunity instead of confusing it with stacked resistance.
-  const hasImmunity = attacking
-    ? bestMoves.map(rank => rank === -2)
-    : ranks.map(row => targets.some(index => row[index] === -2));
-  renderGroups(bestTypes, damage, '↑', rank => rank > 0);
-  renderGroups(riskTypes, taken, '!', rank => rank > 0);
-  renderGroups(lowTypes, damage, '↓', (rank, index) => rank < 0 && !hasImmunity[index]);
-  renderGroups(immuneTypes, damage, '✕', (_, index) => hasImmunity[index]);
+  renderGroups(bestTypes, damage, '↑', value => value > 1);
+  renderGroups(riskTypes, taken, '!', value => value > 1);
+  renderGroups(lowTypes, damage, '↓', value => value > 0 && value < 1);
+  renderGroups(immuneTypes, damage, '✕', value => value === 0);
 }
 
 swapMode.addEventListener('click', () => {
